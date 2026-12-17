@@ -159,7 +159,7 @@ class ZyroVpnService : VpnService() {
         val work = java.io.File(filesDir, "box").apply { mkdirs() }
         Libbox.setup(SetupOptions().also {
             it.basePath = filesDir.path; it.workingPath = work.path; it.tempPath = cacheDir.path
-            it.fixAndroidStack = true; it.logMaxLines = 500; it.debug = false
+            it.fixAndroidStack = true
         })
         setupDone = true
     }

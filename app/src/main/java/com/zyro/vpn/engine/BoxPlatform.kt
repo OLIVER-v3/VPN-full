@@ -84,8 +84,6 @@ class BoxPlatform(
     override fun uidByPackageName(packageName: String): Int =
         service.packageManager.getPackageUid(packageName, 0)
 
-    override fun usePlatformDefaultInterfaceMonitor(): Boolean = true
-
     override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
         fun push(n: Network?) {
             val lp = n?.let { cm.getLinkProperties(it) }
@@ -105,8 +103,6 @@ class BoxPlatform(
     }
 
     override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListener) = close()
-
-    override fun usePlatformInterfaceGetter(): Boolean = true
 
     override fun getInterfaces(): NetworkInterfaceIterator {
         val javaIfaces = NetworkInterface.getNetworkInterfaces().toList()
@@ -144,7 +140,6 @@ class BoxPlatform(
     override fun underNetworkExtension(): Boolean = false
     override fun includeAllNetworks(): Boolean = false
     override fun readWIFIState(): WIFIState? = null
-    override fun systemCertificates(): StringIterator = Strings(emptyList())
     override fun clearDNSCache() {}
     override fun sendNotification(notification: io.nekohasekai.libbox.Notification) {}
 }

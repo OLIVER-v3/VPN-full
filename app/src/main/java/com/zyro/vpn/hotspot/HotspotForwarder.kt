@@ -5,7 +5,8 @@ import java.net.InetAddress
 import kotlin.concurrent.thread
 
 object RootShell {
-    fun run(cmd: String, timeoutMs: Long = 8000): Pair<Int, String> = try {
+    fun run(cmd: String, timeoutMs: Long = 8000): Pair<Int, String> {
+    return try {
         val p = ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start()
         val out = StringBuilder()
         val reader = thread(isDaemon = true) { out.append(p.inputStream.bufferedReader().readText()) }
@@ -20,6 +21,7 @@ object RootShell {
         reader.join(1000)
         code to out.toString().trim()
     } catch (e: Exception) { -1 to (e.message ?: "su unavailable") }
+    }
 
     fun available(): Boolean = run("id").let { it.first == 0 && it.second.contains("uid=0") }
 }
