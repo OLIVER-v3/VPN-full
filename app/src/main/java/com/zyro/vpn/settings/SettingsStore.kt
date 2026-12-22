@@ -23,6 +23,7 @@ data class Settings(
     val boost: Boolean = true,
     val multiplex: Boolean = false,
     val snow: Boolean = true,
+    val santa: Boolean = true,
 )
 
 class SettingsStore private constructor(ctx: Context) {
@@ -40,7 +41,7 @@ class SettingsStore private constructor(ctx: Context) {
             socksPort = p.getInt("socksPort", d.socksPort), proxyAuth = p.getBoolean("proxyAuth", d.proxyAuth),
             proxyUser = p.getString("proxyUser", "") ?: "", proxyPass = p.getString("proxyPass", "") ?: "",
             boost = p.getBoolean("boost", d.boost), multiplex = p.getBoolean("multiplex", d.multiplex),
-            snow = p.getBoolean("snow", d.snow),
+            snow = p.getBoolean("snow", d.snow), santa = p.getBoolean("santa", d.santa),
         )
     }
 
@@ -55,7 +56,7 @@ class SettingsStore private constructor(ctx: Context) {
             .putBoolean("bypassLan", s.bypassLan).putInt("httpPort", s.httpPort).putInt("socksPort", s.socksPort)
             .putBoolean("proxyAuth", s.proxyAuth).putString("proxyUser", s.proxyUser)
             .putString("proxyPass", s.proxyPass).putBoolean("boost", s.boost)
-            .putBoolean("multiplex", s.multiplex).putBoolean("snow", s.snow).apply()
+            .putBoolean("multiplex", s.multiplex).putBoolean("snow", s.snow).putBoolean("santa", s.santa).apply()
         _state.value = s
     }
 

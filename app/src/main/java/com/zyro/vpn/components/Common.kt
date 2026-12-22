@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
@@ -57,3 +58,19 @@ fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Mo
 /** Country code (ISO 3166-1 alpha-2) to flag emoji. */
 fun flagEmoji(code: String): String =
     code.uppercase().filter { it in 'A'..'Z' }.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+
+@Composable
+fun IconTextButton(icon: Int, text: String, onClick: () -> Unit) {
+    Button(onClick = onClick, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp)); Text(text)
+    }
+}
+
+@Composable
+fun IconTextAction(icon: Int, text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp)); Text(text)
+    }
+}

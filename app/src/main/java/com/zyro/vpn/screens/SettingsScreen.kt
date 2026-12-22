@@ -62,6 +62,7 @@ fun SettingsScreen(vm: MainViewModel) {
             SwitchRow("Dark theme", s.darkTheme, { v -> vm.update { it.copy(darkTheme = v) } })
             SwitchRow("Snow animation", s.snow, { v -> vm.update { it.copy(snow = v) } },
                 "Turns itself off in battery saver mode")
+            SwitchRow("Christmas hat on the power button", s.santa, { v -> vm.update { it.copy(santa = v) } })
         }
         Section("About ZYRO VPN") {
             Text("Version 0.1.0")

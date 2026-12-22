@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.zyro.vpn.MainViewModel
@@ -34,8 +36,8 @@ fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit) {
         if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, label = "ring")
 
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(16.dp))
-        PowerButton(status, color, onToggle)
+        Spacer(Modifier.height(30.dp))
+        PowerButton(status, color, vm.settings.state.collectAsState().value.santa, onToggle)
         Spacer(Modifier.height(12.dp))
         Text(
             when (status) {
@@ -54,17 +56,23 @@ fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun PowerButton(status: VpnStatus, color: androidx.compose.ui.graphics.Color, onToggle: () -> Unit) {
+private fun PowerButton(status: VpnStatus, color: androidx.compose.ui.graphics.Color, santa: Boolean, onToggle: () -> Unit) {
     val connecting = status == VpnStatus.Connecting
     // The pulse runs only while connecting, so an idle screen does no animation work.
     val pulse = if (connecting) rememberInfiniteTransition(label = "pulse")
         .animateFloat(0.35f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "a").value else 1f
-    Box(
-        Modifier.size(190.dp).clip(CircleShape).border(BorderStroke(4.dp, color), CircleShape)
-            .clickable(enabled = !connecting) { onToggle() }.alpha(pulse),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(painterResource(R.drawable.ic_power), contentDescription = "Power", tint = color, modifier = Modifier.size(84.dp))
+    Box(Modifier.size(190.dp)) {
+        Box(
+            Modifier.fillMaxSize().clip(CircleShape).border(BorderStroke(4.dp, color), CircleShape)
+                .clickable(enabled = !connecting) { onToggle() }.alpha(pulse),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_power), contentDescription = "Power", tint = color, modifier = Modifier.size(84.dp))
+        }
+        if (santa) Image(
+            painterResource(R.drawable.ic_santa_hat), contentDescription = null,
+            modifier = Modifier.size(92.dp).align(Alignment.TopStart).offset(x = 6.dp, y = (-34).dp).rotate(-18f),
+        )
     }
 }
 

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.zyro.vpn.config.*
 import com.zyro.vpn.hotspot.HotspotCapability
 import com.zyro.vpn.hotspot.HotspotForwarder
+import com.zyro.vpn.network.GeoLookup
 import com.zyro.vpn.network.NetworkUtils
 import com.zyro.vpn.settings.Settings
 import com.zyro.vpn.settings.SettingsStore
@@ -32,7 +33,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // ---- import / export ----
     private fun handle(r: ImportResult) {
-        if (r.added.isNotEmpty()) store.addAll(r.added)
+        if (r.added.isNotEmpty()) { store.addAll(r.added); detectCountries() }
         message.value = when {
             r.added.isEmpty() && r.errors.isNotEmpty() -> "Import failed: ${r.errors.first()}"
             r.errors.isNotEmpty() -> "Imported ${r.added.size}, skipped ${r.errors.size}: ${r.errors.first()}"
@@ -59,6 +60,21 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         val ms = NetworkUtils.tcpPing(app, c.host, c.port)
         latency.value = latency.value + (c.id to ms)
         if (ms == null) message.value = "${c.name}: server unreachable"
+    }
+
+    private var detecting = false
+    /** Looks up the country of servers that have none yet (sends only server IPs to ipwho.is). */
+    fun detectCountries() {
+        if (detecting) return
+        detecting = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                for (c in store.configs.value.filter { it.country == null }) {
+                    val cc = GeoLookup.countryCode(c.host) ?: continue
+                    store.get(c.id)?.let { store.upsert(it.copy(country = cc)) }
+                }
+            } finally { detecting = false }
+        }
     }
 
     // ---- settings ----
