@@ -52,8 +52,16 @@ fun SettingsScreen(vm: MainViewModel) {
             SwitchRow("Require login", s.proxyAuth, { v -> vm.update { it.copy(proxyAuth = v) } },
                 "Credentials are generated randomly and stored encrypted")
         }
+        Section("Boost") {
+            SwitchRow("Boost mode", s.boost, { v -> vm.update { it.copy(boost = v) } },
+                "TCP Fast Open + DNS cache. Cuts connection setup time; cannot exceed your ISP speed.")
+            SwitchRow("Multiplex (h2mux)", s.multiplex, { v -> vm.update { it.copy(multiplex = v) } },
+                "Only if your server supports it, otherwise the connection fails. Not used with XTLS flow.")
+        }
         Section("Appearance") {
             SwitchRow("Dark theme", s.darkTheme, { v -> vm.update { it.copy(darkTheme = v) } })
+            SwitchRow("Snow animation", s.snow, { v -> vm.update { it.copy(snow = v) } },
+                "Turns itself off in battery saver mode")
         }
         Section("About ZYRO VPN") {
             Text("Version 0.1.0")

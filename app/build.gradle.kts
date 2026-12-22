@@ -25,8 +25,11 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
-            if (ksPath != null) signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Real keystore when CI secrets exist; otherwise the debug key so the optimized APK is still installable.
+            signingConfig = if (ksPath != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

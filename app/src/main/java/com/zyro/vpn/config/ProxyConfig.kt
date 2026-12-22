@@ -29,6 +29,7 @@ data class ProxyConfig(
     val realityPublicKey: String? = null,
     val realityShortId: String? = null,
     val allowInsecure: Boolean = false,
+    val country: String? = null,
 )
 
 class ConfigException(message: String) : Exception(message)

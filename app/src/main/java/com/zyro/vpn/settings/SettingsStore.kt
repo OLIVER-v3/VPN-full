@@ -20,6 +20,9 @@ data class Settings(
     val proxyAuth: Boolean = false,
     val proxyUser: String = "",
     val proxyPass: String = "",
+    val boost: Boolean = true,
+    val multiplex: Boolean = false,
+    val snow: Boolean = true,
 )
 
 class SettingsStore private constructor(ctx: Context) {
@@ -30,11 +33,14 @@ class SettingsStore private constructor(ctx: Context) {
     private fun read(): Settings {
         val d = Settings()
         return Settings(
-            p.getBoolean("dark", d.darkTheme), p.getBoolean("autoConnect", d.autoConnect),
-            p.getBoolean("autoReconnect", d.autoReconnect), p.getBoolean("boot", d.startOnBoot),
-            p.getString("dns", d.dns) ?: d.dns, p.getBoolean("ipv6", d.ipv6), p.getInt("mtu", d.mtu),
-            p.getBoolean("bypassLan", d.bypassLan), p.getInt("httpPort", d.httpPort), p.getInt("socksPort", d.socksPort),
-            p.getBoolean("proxyAuth", d.proxyAuth), p.getString("proxyUser", "") ?: "", p.getString("proxyPass", "") ?: "",
+            darkTheme = p.getBoolean("dark", d.darkTheme), autoConnect = p.getBoolean("autoConnect", d.autoConnect),
+            autoReconnect = p.getBoolean("autoReconnect", d.autoReconnect), startOnBoot = p.getBoolean("boot", d.startOnBoot),
+            dns = p.getString("dns", d.dns) ?: d.dns, ipv6 = p.getBoolean("ipv6", d.ipv6), mtu = p.getInt("mtu", d.mtu),
+            bypassLan = p.getBoolean("bypassLan", d.bypassLan), httpPort = p.getInt("httpPort", d.httpPort),
+            socksPort = p.getInt("socksPort", d.socksPort), proxyAuth = p.getBoolean("proxyAuth", d.proxyAuth),
+            proxyUser = p.getString("proxyUser", "") ?: "", proxyPass = p.getString("proxyPass", "") ?: "",
+            boost = p.getBoolean("boost", d.boost), multiplex = p.getBoolean("multiplex", d.multiplex),
+            snow = p.getBoolean("snow", d.snow),
         )
     }
 
@@ -48,7 +54,8 @@ class SettingsStore private constructor(ctx: Context) {
             .putString("dns", s.dns).putBoolean("ipv6", s.ipv6).putInt("mtu", s.mtu)
             .putBoolean("bypassLan", s.bypassLan).putInt("httpPort", s.httpPort).putInt("socksPort", s.socksPort)
             .putBoolean("proxyAuth", s.proxyAuth).putString("proxyUser", s.proxyUser)
-            .putString("proxyPass", s.proxyPass).apply()
+            .putString("proxyPass", s.proxyPass).putBoolean("boost", s.boost)
+            .putBoolean("multiplex", s.multiplex).putBoolean("snow", s.snow).apply()
         _state.value = s
     }
 

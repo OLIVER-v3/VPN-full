@@ -1,19 +1,22 @@
 package com.zyro.vpn.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.border
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.zyro.vpn.MainViewModel
+import com.zyro.vpn.R
 import com.zyro.vpn.components.*
 import com.zyro.vpn.vpn.VpnState
 import com.zyro.vpn.vpn.VpnStatus
@@ -22,51 +25,76 @@ import kotlinx.coroutines.delay
 @Composable
 fun HomeScreen(vm: MainViewModel, onToggle: () -> Unit) {
     val status by VpnState.status.collectAsState()
-    val traffic by VpnState.traffic.collectAsState()
-    val ping by VpnState.pingMs.collectAsState()
     val active by VpnState.activeConfig.collectAsState()
-    val since by VpnState.connectedAtMs.collectAsState()
     val selId by vm.store.selectedId.collectAsState()
     val cfgs by vm.store.configs.collectAsState()
     val cfg = active ?: cfgs.firstOrNull { it.id == selId }
-
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(status) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
-
     val connected = status == VpnStatus.Connected
-    val label = when (status) {
-        VpnStatus.Connected -> "STOP"; VpnStatus.Connecting -> "…"; else -> "START" }
-    val color = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val color by animateColorAsState(
+        if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, label = "ring")
 
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(16.dp))
-        Box(
-            Modifier.size(200.dp).clip(CircleShape).border(BorderStroke(4.dp, color), CircleShape)
-                .clickable(enabled = status != VpnStatus.Connecting) { onToggle() },
-            contentAlignment = Alignment.Center,
-        ) { Text(label, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = color) }
+        PowerButton(status, color, onToggle)
         Spacer(Modifier.height(12.dp))
         Text(
-            when (val s = status) {
+            when (status) {
                 VpnStatus.Connected -> "Connected"; VpnStatus.Connecting -> "Connecting…"
                 VpnStatus.Disconnected -> "Disconnected"; is VpnStatus.Error -> "Error"
             }, style = MaterialTheme.typography.titleLarge, color = color)
         (status as? VpnStatus.Error)?.let { Text(it.message, color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(8.dp))
         Section("Server") {
-            Row2("Configuration", cfg?.name ?: "None selected")
+            Row2("Configuration", (cfg?.country?.let { flagEmoji(it) + " " } ?: "") + (cfg?.name ?: "None selected"))
             Row2("Protocol", cfg?.let { "${it.protocol} · ${it.network}${if (it.reality) " · REALITY" else if (it.tls) " · TLS" else ""}" } ?: "—")
             Row2("Address", cfg?.let { "${it.host}:${it.port}" } ?: "—")
         }
-        Section("Statistics") {
-            Row2("Duration", if (connected) fmtDuration(now - since) else "00:00:00")
-            Row2("Ping", if (connected) ping?.let { "$it ms" } ?: "timeout" else "—")
-            if (!traffic.supported) Text("Traffic counters are not supported on this device.", color = MaterialTheme.colorScheme.error)
-            else {
-                Row2("Upload", "${fmtSpeed(traffic.upSpeed)}  ·  ${fmtBytes(traffic.upTotal)}")
-                Row2("Download", "${fmtSpeed(traffic.downSpeed)}  ·  ${fmtBytes(traffic.downTotal)}")
-            }
-            OutlinedButton(onClick = { vm.resetStats() }) { Text("Reset statistics") }
+        Stats(vm, connected)
+    }
+}
+
+@Composable
+private fun PowerButton(status: VpnStatus, color: androidx.compose.ui.graphics.Color, onToggle: () -> Unit) {
+    val connecting = status == VpnStatus.Connecting
+    // The pulse runs only while connecting, so an idle screen does no animation work.
+    val pulse = if (connecting) rememberInfiniteTransition(label = "pulse")
+        .animateFloat(0.35f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "a").value else 1f
+    Box(
+        Modifier.size(190.dp).clip(CircleShape).border(BorderStroke(4.dp, color), CircleShape)
+            .clickable(enabled = !connecting) { onToggle() }.alpha(pulse),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(R.drawable.ic_power), contentDescription = "Power", tint = color, modifier = Modifier.size(84.dp))
+    }
+}
+
+/** Isolated so the 1 s ticks only recompose this small subtree. */
+@Composable
+private fun Stats(vm: MainViewModel, connected: Boolean) {
+    val traffic by VpnState.traffic.collectAsState()
+    val ping by VpnState.pingMs.collectAsState()
+    val since by VpnState.connectedAtMs.collectAsState()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(connected) { while (connected) { now = System.currentTimeMillis(); delay(1000) } }
+
+    Section("Statistics") {
+        Row2("Duration", if (connected) fmtDuration(now - since) else "00:00:00")
+        Row2("Ping", if (connected) ping?.let { "$it ms" } ?: "timeout" else "—")
+        if (!traffic.supported) Text("Traffic counters are not supported on this device.", color = MaterialTheme.colorScheme.error)
+        else {
+            SpeedRow(R.drawable.ic_arrow_up, "Upload", fmtSpeed(traffic.upSpeed), fmtBytes(traffic.upTotal))
+            SpeedRow(R.drawable.ic_arrow_down, "Download", fmtSpeed(traffic.downSpeed), fmtBytes(traffic.downTotal))
         }
+        OutlinedButton(onClick = { vm.resetStats() }) { Text("Reset statistics") }
+    }
+}
+
+@Composable
+private fun SpeedRow(icon: Int, label: String, speed: String, total: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icon), contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text("$speed  ·  $total")
     }
 }

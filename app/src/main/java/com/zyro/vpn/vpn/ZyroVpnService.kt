@@ -14,7 +14,11 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.zyro.vpn.MainActivity
 import com.zyro.vpn.R
+import com.zyro.vpn.components.fmtSpeed
+import com.zyro.vpn.components.flagEmoji
 import com.zyro.vpn.config.ConfigStore
+import com.zyro.vpn.config.ProxyConfig
+import com.zyro.vpn.network.GeoLookup
 import com.zyro.vpn.engine.BoxPlatform
 import com.zyro.vpn.engine.BuildOptions
 import com.zyro.vpn.engine.SingboxConfigBuilder
@@ -59,6 +63,7 @@ class ZyroVpnService : VpnService() {
     private var platform: BoxPlatform? = null
     private var healthJob: Job? = null
     private var hotspotJob: Job? = null
+    private var notifJob: Job? = null
     private var reconnects = 0
     private val proxy = ProxyServer()
     private lateinit var settings: SettingsStore
@@ -107,7 +112,7 @@ class ZyroVpnService : VpnService() {
         try {
             val cfg = ConfigStore.get(this).selected() ?: error("No configuration selected")
             val s = settings.state.value
-            val json = SingboxConfigBuilder.build(cfg, BuildOptions(s.dns, s.ipv6, s.mtu, s.bypassLan))
+            val json = SingboxConfigBuilder.build(cfg, BuildOptions(s.dns, s.ipv6, s.mtu, s.bypassLan, s.boost, s.multiplex))
             ensureSetup()
             Libbox.checkConfig(json) // engine-side validation; throws with a readable message
             val p = BoxPlatform(this) { Builder() }
@@ -119,8 +124,10 @@ class ZyroVpnService : VpnService() {
             VpnState.status.value = VpnStatus.Connected
             getSharedPreferences("zyro_state", MODE_PRIVATE).edit().putBoolean("want", true).apply()
             TrafficMonitor.start()
-            foreground("Connected · ${cfg.name}")
+            foreground("Connected", cfg.name)
             startHealthCheck()
+            startNotifUpdates()
+            lookupCountry(cfg)
         } catch (e: Throwable) {
             teardown()
             VpnState.status.value = VpnStatus.Error(e.message ?: e.javaClass.simpleName)
@@ -144,7 +151,7 @@ class ZyroVpnService : VpnService() {
     }
 
     private fun teardown(keepProxyServers: Boolean = false) {
-        healthJob?.cancel(); hotspotJob?.cancel()
+        healthJob?.cancel(); hotspotJob?.cancel(); notifJob?.cancel()
         TrafficMonitor.stop()
         if (!keepProxyServers) { proxy.stopAll(); VpnState.proxy.value = ProxyStatus() }
         HotspotForwarder.remove(); VpnState.hotspot.value = HotspotStatus.Idle
@@ -244,12 +251,37 @@ class ZyroVpnService : VpnService() {
 
     // ---- notification ------------------------------------------------------------------------
 
-    private fun foreground(text: String) {
+    /** Live speed in the notification (real counters from TrafficMonitor, updated about once a second). */
+    private fun startNotifUpdates() {
+        notifJob?.cancel()
+        notifJob = scope.launch {
+            VpnState.traffic.collect { t ->
+                if (VpnState.status.value == VpnStatus.Connected) {
+                    val cfg = VpnState.activeConfig.value
+                    val flag = cfg?.country?.let { flagEmoji(it) + " " } ?: ""
+                    foreground("\u2191 ${fmtSpeed(t.upSpeed)}    \u2193 ${fmtSpeed(t.downSpeed)}", "$flag${cfg?.name ?: "ZYRO VPN"}")
+                }
+            }
+        }
+    }
+
+    /** Finds the server's country once (sends only the server IP to ipwho.is) and stores it with the config. */
+    private fun lookupCountry(cfg: ProxyConfig) {
+        if (cfg.country != null) return
+        scope.launch {
+            val cc = GeoLookup.countryCode(cfg.host) ?: return@launch
+            val updated = cfg.copy(country = cc)
+            ConfigStore.get(this@ZyroVpnService).upsert(updated)
+            if (VpnState.activeConfig.value?.id == cfg.id) VpnState.activeConfig.value = updated
+        }
+    }
+
+    private fun foreground(text: String, title: String = "ZYRO VPN") {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1,
             Intent(this, ZyroVpnService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val n: Notification = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_vpn).setContentTitle("ZYRO VPN").setContentText(text)
+            .setSmallIcon(R.drawable.ic_stat_vpn).setContentTitle(title).setContentText(text)
             .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
             .addAction(0, "Disconnect", stop).build()
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED

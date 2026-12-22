@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - name: Install Android SDK packages
+      - name: Install Android SDK packages (runner's preinstalled SDK)
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
@@ -52,16 +52,20 @@ jobs:
       - name: Unit tests (non-blocking)
         continue-on-error: true
         run: ./gradlew testDebugUnitTest --stacktrace
-      - name: Build release APK (only with signing secrets)
-        if: env.KEYSTORE_BASE64 != ''
+      - name: Build release APK (optimized; debug-signed unless signing secrets exist)
+        continue-on-error: true
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          fi
           ./gradlew assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
-        if: env.KEYSTORE_BASE64 != ''
-        with: { name: zyro-release-apk, path: app/build/outputs/apk/release/*.apk }
+        with:
+          name: zyro-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore

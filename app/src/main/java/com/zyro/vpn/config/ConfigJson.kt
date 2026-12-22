@@ -12,7 +12,7 @@ fun ProxyConfig.toJson(): JSONObject = JSONObject().apply {
     put("tls", tls); put("reality", reality); put("sni", sni); put("hostHeader", hostHeader)
     put("path", path); put("serviceName", serviceName); put("fingerprint", fingerprint)
     put("alpn", JSONArray(alpn)); put("pbk", realityPublicKey); put("sid", realityShortId)
-    put("insecure", allowInsecure)
+    put("insecure", allowInsecure); put("country", country)
 }
 
 fun configFromJson(j: JSONObject): ProxyConfig = ProxyConfig(
@@ -24,5 +24,5 @@ fun configFromJson(j: JSONObject): ProxyConfig = ProxyConfig(
     hostHeader = j.str("hostHeader"), path = j.str("path"), serviceName = j.str("serviceName"),
     fingerprint = j.str("fingerprint"),
     alpn = j.optJSONArray("alpn")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
-    realityPublicKey = j.str("pbk"), realityShortId = j.str("sid"), allowInsecure = j.optBoolean("insecure"),
+    realityPublicKey = j.str("pbk"), realityShortId = j.str("sid"), allowInsecure = j.optBoolean("insecure"), country = j.str("country"),
 )

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.zyro.vpn.MainViewModel
 import com.zyro.vpn.components.Field
+import com.zyro.vpn.components.flagEmoji
 import com.zyro.vpn.config.Protocol
 import com.zyro.vpn.config.ProxyConfig
 
@@ -62,7 +63,7 @@ fun ConfigsScreen(vm: MainViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = c.id == sel, onClick = { vm.select(c.id) })
                             Column(Modifier.weight(1f)) {
-                                Text(c.name, style = MaterialTheme.typography.titleSmall)
+                                Text((c.country?.let { flagEmoji(it) + " " } ?: "") + c.name, style = MaterialTheme.typography.titleSmall)
                                 Text("${c.protocol} · ${c.network}${if (c.reality) " · REALITY" else if (c.tls) " · TLS" else ""} · ${c.host}:${c.port}",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (lat.containsKey(c.id)) Text(lat[c.id]?.let { "$it ms" } ?: "unreachable", style = MaterialTheme.typography.bodySmall)

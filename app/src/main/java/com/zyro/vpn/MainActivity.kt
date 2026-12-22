@@ -15,6 +15,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.zyro.vpn.screens.*
+import com.zyro.vpn.components.SnowBackground
+import android.os.PowerManager
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import com.zyro.vpn.ui.ZyroTheme
 import com.zyro.vpn.vpn.VpnState
 import com.zyro.vpn.vpn.VpnStatus
@@ -60,12 +65,18 @@ fun ZyroApp(vm: MainViewModel) {
     }
 
     val tabs = listOf("Home", "Configs", "Share", "Settings")
+    val icons = listOf(R.drawable.ic_home, R.drawable.ic_list, R.drawable.ic_share, R.drawable.ic_settings)
+    val st by vm.settings.state.collectAsState()
+    val powerSave = remember { ctx.getSystemService(PowerManager::class.java).isPowerSaveMode }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    if (st.snow && !powerSave) SnowBackground(if (st.darkTheme) Color.White else Color(0xFF7FA8D8))
     Scaffold(
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
             NavigationBar {
                 tabs.forEachIndexed { i, t ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Text(t.first().toString()) }, label = { Text(t) })
+                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(painterResource(icons[i]), contentDescription = t) }, label = { Text(t) })
                 }
             }
         },
@@ -78,5 +89,6 @@ fun ZyroApp(vm: MainViewModel) {
                 else -> SettingsScreen(vm)
             }
         }
+    }
     }
 }

@@ -53,3 +53,7 @@ fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, hint
 fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
     OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true, modifier = modifier)
 }
+
+/** Country code (ISO 3166-1 alpha-2) to flag emoji. */
+fun flagEmoji(code: String): String =
+    code.uppercase().filter { it in 'A'..'Z' }.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
